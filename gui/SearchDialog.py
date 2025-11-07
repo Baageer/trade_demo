@@ -26,6 +26,7 @@ class SearchDialog(QDialog):
         # 标的代码
         self.symbol_edit = QLineEdit()
         self.symbol_edit.setPlaceholderText("例如: 000001")
+        self.symbol_edit.setText("000001")  ## test code
         layout.addRow("标的代码:", self.symbol_edit)
         
         # 按钮

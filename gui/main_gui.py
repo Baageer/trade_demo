@@ -10,7 +10,7 @@ import mplfinance as mpf
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
     QPushButton, QListWidget, QLabel, QDialog, QFormLayout, 
-    QDateEdit, QLineEdit, QDoubleSpinBox, QMessageBox
+    QDateEdit, QLineEdit, QDoubleSpinBox, QMessageBox, QComboBox, QLabel
 )
 from PyQt5.QtCore import QDate, Qt
 
@@ -22,37 +22,6 @@ from BacktestDialog import BacktestDialog
 # 设置matplotlib中文字体
 plt.rcParams["font.family"] = ["SimHei", ] #"WenQuanYi Micro Hei", "Heiti TC"
 plt.rcParams["axes.unicode_minus"] = False  # 正确显示负号
-
-# class KLineCanvas(FigureCanvas):
-#     def __init__(self, parent=None, width=10, height=6, dpi=100):
-#         self.fig = Figure(figsize=(width, height), dpi=dpi)
-#         self.axes = self.fig.add_subplot(111)
-#         super().__init__(self.fig)
-#         self.setParent(parent)
-#         self.fig.tight_layout()
-
-#     def update_kline(self, data):
-#         self.axes.clear()
-#         if data is not None and not data.empty:
-#             # 转换data为mplfinance需要的格式
-#             data.index = pd.to_datetime(data['日期'])
-#             ohlc = data[['开盘', '最高', '最低', '收盘', '成交量']]
-#             ohlc.columns = ['Open', 'High', 'Low', 'Close', 'Volume']
-            
-#             # 创建两个子图，一个用于K线，一个用于成交量
-#             # 使用mpf.figure代替plt.subplots来创建适合mplfinance的图形
-#             ax1 = self.fig.add_axes([0.1, 0.3, 0.85, 0.6])  # K线图区域
-#             ax2 = self.fig.add_axes([0.1, 0.1, 0.85, 0.2])  # 成交量区域
-            
-#             # 使用mplfinance绘制K线图，volume参数设置为成交量的Axes对象
-#             mpf.plot(ohlc, type='candle', ax=ax1, volume=ax2, 
-#                      datetime_format='%Y-%m-%d', 
-#                      show_nontrading=False)
-#         else:
-#             self.axes.text(0.5, 0.5, '暂无数据', ha='center', va='center', transform=self.axes.transAxes)
-#         self.fig.tight_layout()
-#         self.draw()
-
 
 
 
@@ -77,6 +46,16 @@ class StockAnalyzer(QMainWindow):
         self.backtest_button = QPushButton("回测")
         button_layout.addWidget(self.search_button)
         button_layout.addWidget(self.backtest_button)
+        
+        # 添加技术指标下拉框
+        indicator_label = QLabel("技术指标:")
+        button_layout.addWidget(indicator_label)
+        self.indicator_combo = QComboBox()
+        self.indicator_combo.addItems(["无", "MACD", "KDJ", "RSI"])
+        self.indicator_combo.setCurrentIndex(1)  # 默认选择MACD
+        self.indicator_combo.currentIndexChanged.connect(self.on_indicator_changed)
+        button_layout.addWidget(self.indicator_combo)
+        
         main_layout.addLayout(button_layout)
         
         # 中间内容布局
@@ -134,7 +113,7 @@ class StockAnalyzer(QMainWindow):
                 str_cols = ['日期', '股票代码']
                 dtype_dict = {col: str for col in str_cols}
                 data = pd.read_csv(savefile, index_col=0, parse_dates=True, dtype=dtype_dict, date_format='%Y-%m-%d')
-            print(data.head())
+            # print(data.head())
             self.stock_data = data[(pd.to_datetime(data['日期']) >= pd.to_datetime(start_date)) & 
                         (pd.to_datetime(data['日期']) <= pd.to_datetime(end_date))]
 
@@ -160,6 +139,15 @@ class StockAnalyzer(QMainWindow):
                 # 更新K线图
                 self.kline_canvas.update_kline(data)
                 break
+    
+    def on_indicator_changed(self, index):
+        # 获取选中的指标
+        selected_indicator = self.indicator_combo.currentText()
+        # 设置K线画布的指标类型
+        self.kline_canvas.selected_indicator = selected_indicator
+        # 如果有当前数据，重新绘制K线图
+        if hasattr(self.kline_canvas, 'current_data') and self.kline_canvas.current_data is not None:
+            self.kline_canvas.update_kline(self.kline_canvas.current_data)
     
     def run_backtest(self, start_date, end_date, capital):
         try:
