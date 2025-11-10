@@ -32,6 +32,7 @@ class KLineWidget(QWidget):
         self.current_axes = []
         self.macd_data = None  # 用于存储MACD数据
         self.selected_indicator = "MACD"  # 选中的技术指标，默认显示MACD
+        self.selected_auxiliary = "无"  # 选中的辅助线，默认无辅助线
         
         # 连接鼠标和键盘事件，使用matplotlib的事件系统
         self.canvas.mpl_connect('scroll_event', self.on_scroll)
@@ -53,6 +54,61 @@ class KLineWidget(QWidget):
         for i in range(period, len(data)):
             ema[i] = (data[i] - ema[i-1]) * multiplier + ema[i-1]
         return ema
+    
+    # 计算简单移动平均线
+    def calculate_sma(self, data, period):
+        if len(data) < period:
+            return []
+        # 使用numpy计算SMA
+        sma = np.zeros_like(data, dtype=float)
+        for i in range(period-1, len(data)):
+            sma[i] = np.mean(data[i-period+1:i+1])
+        return sma
+    
+    # 计算布尔线(Bollinger Bands)
+    def calculate_bollinger_bands(self, close_prices, period=20, num_std=2):
+        if len(close_prices) < period:
+            return None
+        
+        # 计算中轨（SMA）
+        middle_band = self.calculate_sma(close_prices, period)
+        
+        # 计算标准差
+        std_dev = np.zeros_like(close_prices, dtype=float)
+        for i in range(period-1, len(close_prices)):
+            std_dev[i] = np.std(close_prices[i-period+1:i+1])
+        
+        # 计算上轨和下轨
+        upper_band = middle_band + (std_dev * num_std)
+        lower_band = middle_band - (std_dev * num_std)
+        
+        start_idx = period - 1
+        return {
+            'middle': middle_band[start_idx:],
+            'upper': upper_band[start_idx:],
+            'lower': lower_band[start_idx:],
+            'start_index': start_idx
+        }
+    
+    # 计算包络线(Envelope)
+    def calculate_envelope(self, close_prices, period=20, percent=5):
+        if len(close_prices) < period:
+            return None
+        
+        # 计算中轨（SMA）
+        middle_band = self.calculate_sma(close_prices, period)
+        
+        # 计算上轨和下轨（基于百分比）
+        upper_band = middle_band * (1 + percent / 100)
+        lower_band = middle_band * (1 - percent / 100)
+        
+        start_idx = period - 1
+        return {
+            'middle': middle_band[start_idx:],
+            'upper': upper_band[start_idx:],
+            'lower': lower_band[start_idx:],
+            'start_index': start_idx
+        }
     
     # 计算MACD指标
     def calculate_macd(self, close_prices, fast_period=12, slow_period=26, signal_period=9):
@@ -198,6 +254,16 @@ class KLineWidget(QWidget):
         self.macd_data = self.calculate_macd(close_prices)
         self.update()  # 触发重绘
 
+    def set_indicator(self, indicator):
+        self.selected_indicator = indicator
+        if self.current_data is not None:
+            self.update_kline(self.current_data)
+    
+    def set_auxiliary(self, auxiliary):
+        self.selected_auxiliary = auxiliary
+        if self.current_data is not None:
+            self.update_kline(self.current_data)
+
 
     def update_kline(self, data):
         # 保存数据用于可能的刷新操作
@@ -225,6 +291,58 @@ class KLineWidget(QWidget):
                 mpf.plot(ohlc, type='candle', style='yahoo', ax=ax1, volume=False, 
                          datetime_format='%Y-%m-%d', 
                          show_nontrading=False)
+                
+                # 绘制选中的辅助线
+                if self.selected_auxiliary != "无":
+                    close_prices = data['收盘'].values
+                    
+                    if self.selected_auxiliary == "布尔线":
+                        # 计算并绘制布尔线
+                        bb_result = self.calculate_bollinger_bands(close_prices)
+                        if bb_result:
+                            middle = bb_result['middle']
+                            upper = bb_result['upper']
+                            lower = bb_result['lower']
+                            start_idx = bb_result['start_index']
+                            
+                            # 使用与K线图相同的索引系统
+                            dates = ohlc.index[start_idx:]
+                            
+                            # 确保数据长度一致
+                            min_length = min(len(dates), len(middle), len(upper), len(lower))
+                            if min_length > 0:
+                                # 获取绘图的x轴位置（从0开始的整数索引）
+                                x_positions = range(start_idx, start_idx + min_length)
+                                
+                                # 绘制布尔线
+                                ax1.plot(x_positions, middle[:min_length], label='中轨', color='blue', linewidth=1.0)
+                                ax1.plot(x_positions, upper[:min_length], label='上轨', color='gray', linestyle='--', linewidth=1.0)
+                                ax1.plot(x_positions, lower[:min_length], label='下轨', color='gray', linestyle='--', linewidth=1.0)
+                                ax1.legend(loc='upper left')
+                    
+                    elif self.selected_auxiliary == "包络线":
+                        # 计算并绘制包络线
+                        envelope_result = self.calculate_envelope(close_prices)
+                        if envelope_result:
+                            middle = envelope_result['middle']
+                            upper = envelope_result['upper']
+                            lower = envelope_result['lower']
+                            start_idx = envelope_result['start_index']
+                            
+                            # 使用与K线图相同的索引系统
+                            dates = ohlc.index[start_idx:]
+                            
+                            # 确保数据长度一致
+                            min_length = min(len(dates), len(middle), len(upper), len(lower))
+                            if min_length > 0:
+                                # 获取绘图的x轴位置（从0开始的整数索引）
+                                x_positions = range(start_idx, start_idx + min_length)
+                                
+                                # 绘制包络线
+                                ax1.plot(x_positions, middle[:min_length], label='中轨', color='green', linewidth=1.0)
+                                ax1.plot(x_positions, upper[:min_length], label='上轨', color='gray', linestyle='--', linewidth=1.0)
+                                ax1.plot(x_positions, lower[:min_length], label='下轨', color='gray', linestyle='--', linewidth=1.0)
+                                ax1.legend(loc='upper left')
                 
                 # 单独绘制成交量
                 ax2.bar(ohlc.index, ohlc['Volume'], color=['red' if close > open else 'green' 

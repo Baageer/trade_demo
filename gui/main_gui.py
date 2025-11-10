@@ -56,6 +56,14 @@ class StockAnalyzer(QMainWindow):
         self.indicator_combo.currentIndexChanged.connect(self.on_indicator_changed)
         button_layout.addWidget(self.indicator_combo)
         
+        # 添加辅助线下拉框
+        auxiliary_label = QLabel("辅助线:")
+        button_layout.addWidget(auxiliary_label)
+        self.auxiliary_combo = QComboBox()
+        self.auxiliary_combo.addItems(["无", "布尔线", "包络线"])
+        self.auxiliary_combo.currentIndexChanged.connect(self.on_auxiliary_changed)
+        button_layout.addWidget(self.auxiliary_combo)
+        
         main_layout.addLayout(button_layout)
         
         # 中间内容布局
@@ -145,6 +153,15 @@ class StockAnalyzer(QMainWindow):
         selected_indicator = self.indicator_combo.currentText()
         # 设置K线画布的指标类型
         self.kline_canvas.selected_indicator = selected_indicator
+        # 如果有当前数据，重新绘制K线图
+        if hasattr(self.kline_canvas, 'current_data') and self.kline_canvas.current_data is not None:
+            self.kline_canvas.update_kline(self.kline_canvas.current_data)
+    
+    def on_auxiliary_changed(self, index):
+        # 获取选中的辅助线
+        selected_auxiliary = self.auxiliary_combo.currentText()
+        # 设置K线画布的辅助线类型
+        self.kline_canvas.selected_auxiliary = selected_auxiliary
         # 如果有当前数据，重新绘制K线图
         if hasattr(self.kline_canvas, 'current_data') and self.kline_canvas.current_data is not None:
             self.kline_canvas.update_kline(self.kline_canvas.current_data)
