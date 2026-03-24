@@ -2,3 +2,11 @@
 *.xlsx  # 忽略所有.xlsx结尾的文件
 *.xls  # 忽略所有.xls结尾的文件
 *.csv  # 忽略所有.csv结尾的文件
+*.ipynb
+优化方向.txt
+
+__pycache__/
+.ipynb_checkpoints/
+.trae/
+.vscode/
+tstoken.txt
