@@ -2,3 +2,4 @@ akshare
 matplotlib
 scikit-learn
 mplfinance
+PyQt5

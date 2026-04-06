@@ -64,11 +64,11 @@ class StrategyVisualizer:
         
         # 确保列名符合mplfinance要求
         column_mapping = {
-            'open': 'Open',
-            'high': 'High',
-            'low': 'Low',
-            'close': 'Close',
-            'vol': 'Volume'
+            'open': 'open',
+            'high': 'high',
+            'low': 'low',
+            'close': 'close',
+            'volume': 'volume'
         }
         
         for old_name, new_name in column_mapping.items():
@@ -179,7 +179,7 @@ class StrategyVisualizer:
         # 添加买入信号（向上三角形，红色）
         if not buy_signals.empty:
             buy_scatter = mpf.make_addplot(
-                [data['Low'].loc[idx] * 0.98 if idx in buy_signals.index else np.nan 
+                [data['low'].loc[idx] * 0.98 if idx in buy_signals.index else np.nan 
                  for idx in data.index],
                 type='scatter',
                 markersize=100,
@@ -219,7 +219,7 @@ class StrategyVisualizer:
             title=title,
             ylabel='Price',
             volume=True,
-            ylabel_lower='Volume',
+            ylabel_lower='volume',
             addplot=apds if apds else None,
             figsize=figsize,
             returnfig=True,
@@ -289,7 +289,7 @@ class StrategyVisualizer:
             # 买入信号
             if not buy_signals.empty:
                 buy_marker = mpf.make_addplot(
-                    [data['Low'].loc[idx] * 0.98 if idx in buy_signals.index else np.nan 
+                    [data['low'].loc[idx] * 0.98 if idx in buy_signals.index else np.nan 
                      for idx in data.index],
                     type='scatter',
                     markersize=80,
@@ -323,7 +323,7 @@ class StrategyVisualizer:
             title=title,
             ylabel='Price',
             volume=True,
-            ylabel_lower='Volume',
+            ylabel_lower='volume',
             addplot=apds if apds else None,
             figsize=figsize,
             returnfig=True

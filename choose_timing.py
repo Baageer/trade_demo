@@ -93,41 +93,45 @@ class choose_timing():
         data["diff"] = None
         data["build"] = 0
 
-        
-
-        for index, item in enumerate(data[ma1]):
-            if index == 0 or index == len(data[ma1])-1: continue
-            ma1_0 = data[ma1][index-1]
-            ma1_1 = data[ma1][index]
-            ma2_0 = data[ma2][index-1]
-            ma2_1 = data[ma2][index]
+        # 使用iterrows()遍历，获取正确的索引
+        for idx, row in data.iterrows():
+            # 跳过第一行和最后一行
+            if idx == data.index[0] or idx == data.index[-1]:
+                continue
+            
+            # 获取前一行的索引
+            prev_idx = data.index[data.index.get_loc(idx) - 1]
+            
+            # 获取当前行和前一行的值
+            ma1_0 = data.loc[prev_idx, ma1]
+            ma1_1 = data.loc[idx, ma1]
+            ma2_0 = data.loc[prev_idx, ma2]
+            ma2_1 = data.loc[idx, ma2]
 
             
             if ma1_0 is None or ma1_1 is None or ma2_0 is None or ma2_1 is None:
                 continue
 
-            # print(data["ma5"][index-1], data["ma5"][index], data["ma20"][index-1], data["ma20"][index-1],)
             p_ma1 = (ma1_1 - ma1_0)/ma1_0
             p_ma2 = (ma2_1 - ma2_0)/ma2_0
             diff = (ma1_1 - ma2_1)/ma2_1
-            data.loc[index,'p_ma1'] = p_ma1
-            data.loc[index,'p_ma2'] = p_ma2
-            data.loc[index,'diff'] = diff
-            # print(index, p_ma1, p_ma2, diff)
+            data.loc[idx,'p_ma1'] = p_ma1
+            data.loc[idx,'p_ma2'] = p_ma2
+            data.loc[idx,'diff'] = diff
 
 
             if diff > -threshold_build :
                 # print(ma1_0, ma1_1, ma2_0, ma2_1, diff, p_ma1, p_ma2, )
                 if p_ma1 >0 and p_ma2 > 0.0015:
                     # print(p_ma2)
-                    data.loc[index, 'build'] = 1
+                    data.loc[idx, 'build'] = 1
                 elif p_ma1<0:
-                    data.loc[index, 'build'] = 0
+                    data.loc[idx, 'build'] = 0
             elif diff < -threshold_hold:
                 if p_ma2 < -0.001:
-                    data.loc[index, 'build'] = -1
+                    data.loc[idx, 'build'] = -1
             elif diff<threshold_hold and diff>-threshold_hold:
-                data.loc[index, 'build'] = 0
+                data.loc[idx, 'build'] = 0
         
         return data
     
